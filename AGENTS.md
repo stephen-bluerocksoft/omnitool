@@ -6,7 +6,7 @@ This file guides AI coding agents working on the Omnitool repository. For human-
 
 Omnitool is a personal collection of AI coding tools, skills, agents, and workflows. It is built for Claude Code, and installs skills, agents, and rules globally for use across all projects.
 
-This is a **content-only repository** -- it contains Markdown files, shell scripts, and a Makefile. There is no application code and no package manager. Some skills bundle a shell script, and one a standard-library-only Python script, `skills/omni-timetrack/scripts/collect.py`: it converts timestamps across timezones, removes duplicate commits left by rebases, and streams large session transcripts, which bash would spread across hard-to-read `date` and `jq` workarounds.
+This is a **content-only repository** -- it contains Markdown files, shell scripts, and a Makefile. There is no application code and no package manager. Some skills bundle a shell script, and one, `omni-timetrack`, two standard-library-only Python scripts. `scripts/collect.py` converts timestamps across timezones, removes duplicate commits left by rebases, and streams large session transcripts, which bash would spread across hard-to-read `date` and `jq` workarounds; `scripts/allocate.py` splits a day's hours across billing rates with exact decimal rounding, reading the rates from the skill's `billing.toml`.
 
 Skills follow the open [Agent Skills](https://agentskills.io/) standard. This repository follows the [AGENTS.md](https://agents.md/) open format for agent guidance.
 

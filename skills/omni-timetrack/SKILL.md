@@ -1,6 +1,6 @@
 ---
 name: omni-timetrack
-description: Generate a timetrack entry summarizing work for upper management, for one day or any date range, across every repository, branch, pull request, review and issue the person touched. Use when reporting daily, weekly or monthly work to management.
+description: Generate a timetrack entry summarizing work for upper management, for one day or any date range, across every repository, branch, pull request, review and issue the person touched, and on request enter those hours into timetracker.brsoft.io under the right billing codes after the person approves the exact entries. Use when reporting daily, weekly or monthly work to management, or when asked to enter, log or submit hours.
 ---
 
 ## Outline
@@ -147,6 +147,74 @@ The user pastes the timetrack into a system that **does not support markdown**. 
     - unpushed work and uncommitted changes the collector found
     - what no source covers: repositories with no local clone, pull request or issue in the range; email; meetings
 
+### Phase 5: Enter hours (only when asked)
+
+Run this phase only when the user asks to enter, log or submit hours. Entering hours is an outward action: nothing is sent until the user approves the exact entries in step 19.
+
+14. **Allocate the hours.** `billing.toml` in this skill's directory maps each repository to a billing rate, lists the side projects that are never billed, and sets the day length and rounding increment.
+
+    ```sh
+    python3 -I <skill-dir>/scripts/allocate.py --events <scratch-dir>/timetrack/events.tsv \
+      --mapping <skill-dir>/billing.toml --out <scratch-dir>/timetrack/entries.json
+    ```
+
+    Each day with billable activity gets `day_hours`, split across its rates in proportion to each repository's active time and rounded so the day's entries sum to `day_hours`. Repositories on the same rate share one entry, because the site accepts one entry per rate per day.
+
+    - Exit 3 prints `unmapped: <repo>` for each repository with no rate. Ask the user for each one with a structured question: the rates from step 15 as options, plus "Never bill (side project)". When a past entry's notes name that repository, recommend its rate. Write the answer into `skills/omni-timetrack/billing.toml` in the omnitool clone (`[rates]`, or `[exclude]`), copy that file over this skill's installed `billing.toml`, and run the allocator again. Tell the user the mapping change is uncommitted.
+    - Exit 2 means the mapping or events file is invalid: report the message and stop.
+
+15. **Read the site's state in the browser.** Use Claude in Chrome on a tab at the `site` from `billing.toml`. If it shows the login page, ask the user to sign in and stop; never type credentials. The deployed API sits under `/api/`, takes the page's own token, and ignores date filters on `/api/time-entries/`, so filter by date in the page. Run this with `javascript_tool`, setting `months` to the `[year, month]` pairs in the range. It returns no token.
+
+    ```js
+    const h = {Authorization: 'Bearer ' + localStorage.getItem('access_token')};
+    const get = async p => { const r = await fetch(p, {headers: h}); if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); };
+    const months = [[2026, 11]];
+    const rates = await get('/api/billing-rates/my_rates/');
+    const sheets = await Promise.all(months.map(([y, m]) => get(`/api/monthly-timesheets/for_month/?year=${y}&month=${m}`)));
+    let url = '/api/time-entries/', entries = [];
+    while (url) { const b = await get(url); entries.push(...b.results); url = b.next; }
+    JSON.stringify({
+      rates: rates.map(r => [r.id, `${r.project_code} - ${r.name}`]),
+      months: sheets.map(s => [s.year, s.month, s.status, s.can_edit]),
+      entries: entries.map(e => [e.date, e.billing_rate, e.hours]),
+    })
+    ```
+
+16. **Drop what cannot be entered.**
+    - A rate id in `entries.json` that is not in `rates` is not one the person may bill: stop and report it.
+    - A day in a month whose timesheet has `can_edit` false (submitted or approved) is left out.
+    - A day that already has any entry is left out, so a rerun never doubles a day. Never edit or delete an existing entry.
+
+    Report each day left out and why.
+
+17. **Write each entry's notes** as the Phase 4 plain text for that entry's repositories only: the repository line, then theme lines and bullet lines starting with a dash, with no date line, since the entry carries the date. Every line traces to an event, as in Phase 4.
+
+18. **Build the payload.** For each remaining entry the request body is exactly `{"billing_rate": <id>, "date": "YYYY-MM-DD", "hours": "<hours>", "notes": "<notes>"}`. Leave `user` out: the site assigns the person's own entries to them.
+
+19. **Preview and ask.** In the visible text of the message that asks, print:
+    - a table of every entry (date, day of week, rate label, hours, repositories) with each day's total
+    - the days left out in step 16
+    - the complete JSON array of request bodies in a ` ```json ` fence
+
+    Then ask with a structured question: **Submit these N entries** (recommended), **Edit**, or **Cancel**. Only that Submit option is a go-ahead, and only for the payload shown. A free-text reply, or a change to any hours, rate or note, means printing the full preview again and asking again.
+
+20. **Submit** with `javascript_tool` in the same tab, pasting the approved array as `bodies` unchanged. It posts in order and stops at the first refusal.
+
+    ```js
+    const h = {Authorization: 'Bearer ' + localStorage.getItem('access_token'), 'Content-Type': 'application/json'};
+    const bodies = [/* the approved array, unchanged */];
+    const done = [];
+    for (const body of bodies) {
+      const r = await fetch('/api/time-entries/', {method: 'POST', headers: h, body: JSON.stringify(body)});
+      const reply = await r.json().catch(() => ({}));
+      if (!r.ok) { done.push({failed: body.date + ' ' + body.billing_rate, status: r.status, reply}); break; }
+      done.push({id: reply.id, date: reply.date, billing_rate: reply.billing_rate, hours: reply.hours});
+    }
+    JSON.stringify(done)
+    ```
+
+21. **Read back and report.** Run step 15 again, and check that each submitted entry is now on the site with the approved date, rate and hours. Report the entry ids, any refusal with the site's reply, and the entries not sent after a refusal. Never retry a refused entry without asking.
+
 ## Important Rules
 
 - **Never fabricate work** -- every line traces to an event or a Slack message.
@@ -155,3 +223,4 @@ The user pastes the timetrack into a system that **does not support markdown**. 
 - **Respect date boundaries** -- the collector buckets by the chosen timezone; never move an event to another day.
 - **Correct attribution** -- review, authorship and merging are worded per step 7.
 - **Transcripts stay private** -- the collector reads only repository, branch and timing from them, never prompt text, because sessions can contain client data.
+- **Hours are sent only on approval** -- the exact entries are shown and the user picks Submit before anything is posted; existing entries are never changed, and credentials are never typed.

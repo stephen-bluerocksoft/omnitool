@@ -5,8 +5,8 @@
 # rounding that always sums to the day, repeatable ties, excluded and
 # unmapped repositories, repositories that share a rate, the per-event
 # fallback when a repository had no session, measured days whose total is
-# the union of working intervals, holidays topped up with holiday time, and
-# an invalid mapping.
+# the union of working intervals, minimum days that never fall below the
+# fixed day, holidays topped up with holiday time, and an invalid mapping.
 #
 # Usage: make test
 
@@ -193,6 +193,20 @@ events weekend-short \
 activity weekend-short "2026-11-21|example/alpha|09:00|09:07"
 record "" "$(run weekend-short measured)" "a measured day that rounds to nothing makes no entry"
 
+echo "Minimum days are measured but never below the fixed day"
+sed 's/^increment = 0.25$/increment = 0.25\nminimum_days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]/' \
+    "$work/billing.toml" >"$work/minimum.toml"
+events minimum \
+    "2026-11-16|session|example/alpha|active=180m" \
+    "2026-11-17|session|example/alpha|active=600m" \
+    "2026-11-18|commit|example/gamma|sources=search"
+activity minimum \
+    "2026-11-16|example/alpha|09:00|12:00" \
+    "2026-11-17|example/alpha|08:00|18:00"
+record "2026-11-16 10 8.00 example/alpha;2026-11-17 10 10.00 example/alpha;2026-11-18 30 8.00 example/gamma;" \
+    "$(run minimum minimum)" \
+    "3 h measured gets the 8 h minimum, 10 h measured keeps 10 h, a day with only events gets 8 h"
+
 echo "Holidays are measured and topped up with holiday time"
 holiday_keys='holidays = ["2026-11-24", "2026-11-26", "2026-11-27", "2026-12-25"]\nholiday_rate = { id = 90, label = "H - Holiday" }'
 sed "s/^increment = 0.25\$/increment = 0.25\n$holiday_keys/" "$work/billing.toml" >"$work/holiday.toml"
@@ -226,6 +240,9 @@ cp "$work/good.toml" "$work/billing.toml"
 printf 'measured_days = ["Caturday"]\n' | cat - "$work/good.toml" >"$work/billing.toml"
 got=$(run split)
 record "exit=2" "${got%% *}" "an unknown day name in measured_days is refused"
+printf 'measured_days = ["Saturday"]\nminimum_days = ["Saturday"]\n' | cat - "$work/good.toml" >"$work/billing.toml"
+got=$(run split)
+record "exit=2" "${got%% *}" "a day in both measured_days and minimum_days is refused"
 printf 'holidays = ["2026-11-26"]\n' | cat - "$work/good.toml" >"$work/billing.toml"
 got=$(run split)
 record "exit=2" "${got%% *}" "holidays without a holiday_rate are refused"

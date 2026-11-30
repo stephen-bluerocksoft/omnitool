@@ -9,7 +9,9 @@ its measured time instead of day_hours: the union of the billable
 repositories' Claude Code working intervals from collect.py's activity.tsv,
 so parallel sessions count once, rounded to the nearest increment. Events
 outside sessions add nothing to a measured day's total; their repositories
-still share it through the split. A date in holidays is measured the same
+still share it through the split. A day of the week in minimum_days is
+measured the same way but gets at least day_hours, for work the sessions
+cannot see. A date in holidays is measured the same
 way, and an entry on holiday_rate tops the day up to day_hours, so a holiday
 with no work in the --since/--until range gets day_hours of holiday time.
 
@@ -77,9 +79,12 @@ def load_mapping(path: Path) -> dict:
     overlap = {repo for repo in rates if repo in excluded or repo.startswith(tuple(prefixes))}
     if overlap:
         raise InvalidInputError(f"{path}: repositories both mapped and excluded: {', '.join(sorted(overlap))}")
-    measured = data.get("measured_days", [])
-    if not (isinstance(measured, list) and set(measured) <= set(WEEKDAYS)):
-        raise InvalidInputError(f"{path}: measured_days must list day names from {', '.join(WEEKDAYS)}")
+    measured, minimum = data.get("measured_days", []), data.get("minimum_days", [])
+    for name, value in (("measured_days", measured), ("minimum_days", minimum)):
+        if not (isinstance(value, list) and set(value) <= set(WEEKDAYS)):
+            raise InvalidInputError(f"{path}: {name} must list day names from {', '.join(WEEKDAYS)}")
+    if set(measured) & set(minimum):
+        raise InvalidInputError(f"{path}: a day cannot be in both measured_days and minimum_days")
     holidays = data.get("holidays", [])
     try:
         holiday_dates = {dt.date.fromisoformat(day) for day in holidays}
@@ -98,6 +103,7 @@ def load_mapping(path: Path) -> dict:
         "holidays": holiday_dates,
         "holiday_rate": holiday_rate,
         "measured_days": set(measured),
+        "minimum_days": set(minimum),
         "day_hours": day_hours,
         "increment": increment,
         "rates": rates,
@@ -209,8 +215,13 @@ def allocate(
     entries = []
     for date in sorted(days.keys() | holidays):
         holiday = date in holidays
-        measured = holiday or WEEKDAYS[dt.date.fromisoformat(date).weekday()] in mapping["measured_days"]
-        units = measured_units(activity.get(date, {}), mapping) if measured else day_units
+        weekday = WEEKDAYS[dt.date.fromisoformat(date).weekday()]
+        if holiday or weekday in mapping["measured_days"]:
+            units = measured_units(activity.get(date, {}), mapping)
+        elif weekday in mapping["minimum_days"]:
+            units = max(day_units, measured_units(activity.get(date, {}), mapping))
+        else:
+            units = day_units
         by_rate: dict[int, int] = collections.Counter()
         repos_of: dict[int, list[str]] = collections.defaultdict(list)
         rate_of: dict[int, dict] = {}

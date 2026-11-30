@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Omnitool - Tests for skills/omni-timetrack/scripts/collect.py
 #
-# Checks active_minutes, which turns a repository's session rows for a day
-# into working minutes: gaps between rows count up to a cap, so a session
-# left open overnight does not read as a working day.
+# Checks active_minutes and active_intervals, which turn a repository's
+# session rows for a day into working time: gaps between rows count up to a
+# cap, so a session left open overnight does not read as a working day.
 #
 # Usage: make test
 
@@ -51,6 +51,27 @@ record "0" "$(minutes 09:00)" "a single row is no time"
 record "25" "$(minutes 09:00 09:10 09:25)" "gaps under the cap count in full"
 record "15" "$(minutes 09:00 17:00)" "a long pause counts only the 15-minute cap"
 record "20" "$(minutes 09:05 09:00 13:00)" "rows out of order are sorted first"
+
+# intervals <HH:MM...>: active_intervals of those times, as start-end pairs.
+intervals() {
+    python3 -I -B - "$SCRIPTS" "$@" <<'EOF'
+import datetime as dt
+import sys
+
+sys.path.insert(0, sys.argv[1])
+from collect import active_intervals
+
+day = dt.datetime(2026, 11, 2, tzinfo=dt.timezone.utc)
+moments = [day.replace(hour=int(t[:2]), minute=int(t[3:])) for t in sys.argv[2:]]
+print(" ".join(f"{a:%H:%M}-{b:%H:%M}" for a, b in active_intervals(moments)))
+EOF
+}
+
+echo "active_intervals"
+record "" "$(intervals 09:00)" "a single row is no interval"
+record "09:00-09:25" "$(intervals 09:00 09:10 09:25)" "close rows join into one interval"
+record "09:00-09:15 17:00-17:05" "$(intervals 09:00 17:00 17:05)" "a long pause ends the interval at the cap"
+record "09:00-09:10" "$(intervals 09:05 09:00 09:10 09:10)" "rows out of order and repeated rows are handled"
 
 echo ""
 echo "$((count - failures))/$count passed"

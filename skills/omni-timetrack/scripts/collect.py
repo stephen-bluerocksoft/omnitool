@@ -9,8 +9,10 @@ the work -- commit search, pull request branches, reviews, comments, issues,
 local clones on every branch, and Claude Code session transcripts -- and
 buckets each event into a day in the person's own timezone.
 
-Writes two files to --out:
+Writes three files to --out:
   events.tsv     one row per event: date, time, kind, repo, ref, title, detail
+  activity.tsv   each repository's Claude Code working intervals per day:
+                 date, repo, start, end (ISO timestamps)
   coverage.txt   which sources ran, what each found or why it failed, and the
                  gaps the summary must disclose
 
@@ -50,10 +52,22 @@ Event = tuple[str, str, str, str, str, str, str]
 Thread = tuple[str, int, bool, str, str, str, str]
 
 
+def active_intervals(moments: list[dt.datetime]) -> list[tuple[dt.datetime, dt.datetime]]:
+    """Turn moments into working intervals: each gap to the next moment counts up to ACTIVE_GAP_CAP."""
+    intervals: list[tuple[dt.datetime, dt.datetime]] = []
+    for earlier, later in itertools.pairwise(sorted(moments)):
+        end = earlier + min(later - earlier, ACTIVE_GAP_CAP)
+        if intervals and earlier <= intervals[-1][1]:
+            intervals[-1] = (intervals[-1][0], max(intervals[-1][1], end))
+        elif end > earlier:
+            intervals.append((earlier, end))
+    return intervals
+
+
 def active_minutes(moments: list[dt.datetime]) -> int:
     """Sum the gaps between consecutive moments, each capped at ACTIVE_GAP_CAP, in whole minutes."""
-    gaps = (min(later - earlier, ACTIVE_GAP_CAP) for earlier, later in itertools.pairwise(sorted(moments)))
-    return int(sum(gaps, dt.timedelta()).total_seconds() // 60)
+    total = sum((end - start for start, end in active_intervals(moments)), dt.timedelta())
+    return int(total.total_seconds() // 60)
 
 
 class GhError(RuntimeError):
@@ -178,6 +192,7 @@ class Collector:
         self.login = ""
         self.emails = {e.lower() for e in args.email}
         self.events: list[Event] = []
+        self.activity: list[tuple[str, str, str, str]] = []  # (date, repo, start, end) of session working time
         self.coverage: list[str] = []
         self.commits: dict[tuple[str, str, int], dict] = {}  # (repo, subject, author epoch) -> commit
         self.prs: set[tuple[str, int]] = set()
@@ -487,7 +502,10 @@ class Collector:
                 if row.get("gitBranch"):
                     day["branches"].add(row["gitBranch"])
                 day["moments"].append(moment)
-        for (_, repo), day in days.items():
+        for (date, repo), day in days.items():
+            self.activity.extend(
+                (date, repo, start.isoformat(), end.isoformat()) for start, end in active_intervals(day["moments"])
+            )
             first, last = min(day["moments"]), max(day["moments"])
             self.emit(
                 first,
@@ -546,6 +564,9 @@ class Collector:
         with (out / "events.tsv").open("w") as handle:
             handle.write("date\ttime\tkind\trepo\tref\ttitle\tdetail\n")
             handle.writelines("\t".join(row) + "\n" for row in self.events)
+        with (out / "activity.tsv").open("w") as handle:
+            handle.write("date\trepo\tstart\tend\n")
+            handle.writelines("\t".join(row) + "\n" for row in sorted(self.activity))
         active = {row[0] for row in self.events}
         span = (self.until - self.since).days + 1
         empty = [

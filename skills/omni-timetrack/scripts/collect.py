@@ -25,6 +25,7 @@ import argparse
 import collections
 import concurrent.futures
 import datetime as dt
+import itertools
 import json
 import os
 import re
@@ -41,9 +42,18 @@ SEARCH_CAP = 1000  # the search API returns at most this many results per query
 SKIP_DIRS = {"node_modules", "venv", "__pycache__", "dist", "build"}
 SQUASH_SUFFIX = re.compile(r"\(#(\d+)\)$")
 MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from ")
+# A pause longer than this between session rows counts as this much work, so a
+# session left open overnight does not read as a working day.
+ACTIVE_GAP_CAP = dt.timedelta(minutes=15)
 
 Event = tuple[str, str, str, str, str, str, str]
 Thread = tuple[str, int, bool, str, str, str, str]
+
+
+def active_minutes(moments: list[dt.datetime]) -> int:
+    """Sum the gaps between consecutive moments, each capped at ACTIVE_GAP_CAP, in whole minutes."""
+    gaps = (min(later - earlier, ACTIVE_GAP_CAP) for earlier, later in itertools.pairwise(sorted(moments)))
+    return int(sum(gaps, dt.timedelta()).total_seconds() // 60)
 
 
 class GhError(RuntimeError):
@@ -458,7 +468,7 @@ class Collector:
             return
         repo_of: dict[str, str] = {}
         days: dict[tuple[str, str], dict] = collections.defaultdict(
-            lambda: {"sessions": set(), "prompts": 0, "branches": set(), "first": None, "last": None}
+            lambda: {"sessions": set(), "prompts": 0, "branches": set(), "moments": []}
         )
         for transcript in base.glob("*/*.jsonl"):  # top-level sessions only; subagent files nest deeper
             if dt.datetime.fromtimestamp(transcript.stat().st_mtime, self.tz) < self.start:
@@ -476,16 +486,16 @@ class Collector:
                 day["prompts"] += isinstance((row.get("message") or {}).get("content"), str)
                 if row.get("gitBranch"):
                     day["branches"].add(row["gitBranch"])
-                day["first"] = moment if day["first"] is None else min(day["first"], moment)
-                day["last"] = moment if day["last"] is None else max(day["last"], moment)
+                day["moments"].append(moment)
         for (_, repo), day in days.items():
+            first, last = min(day["moments"]), max(day["moments"])
             self.emit(
-                day["first"],
+                first,
                 "session",
                 repo,
                 f"{len(day['sessions'])} sessions",
                 "branches: " + (", ".join(sorted(day["branches"])) or "none"),
-                f"prompts={day['prompts']} span={day['first']:%H:%M}-{day['last']:%H:%M}",
+                f"prompts={day['prompts']} span={first:%H:%M}-{last:%H:%M} active={active_minutes(day['moments'])}m",
             )
         self.note("transcripts", "ok", f"{len(days)} repo-days of Claude Code sessions (repo and branch only)")
 

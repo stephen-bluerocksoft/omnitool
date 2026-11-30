@@ -61,7 +61,7 @@ The work is in more places than any one source shows. GitHub's commit search cov
    | `review` | A review the person submitted on someone else's pull request; `detail` gives the author and the verdict | When it was submitted |
    | `pr-comment`, `issue-comment` | A comment by the person; `detail` names the thread's author | When it was posted |
    | `issue-filed` | An issue the person opened | When it was opened |
-   | `session` | A day's Claude Code sessions in one repository: session count, branches, typed prompts, time span | The first message that day |
+   | `session` | A day's Claude Code sessions in one repository: session count, branches, typed prompts, time span, and `active=NNm` -- the gaps between its transcript rows, each capped at 15 minutes | The first message that day |
 
    The collector has already removed duplicate copies left by rebases, and leaves out commits by bots and by other people. A squash merge appears as a `pr-merged` event on its merge day, while its own commits carry the days the work was done.
 

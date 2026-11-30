@@ -3,7 +3,8 @@
 #
 # Checks active_minutes and active_intervals, which turn a repository's
 # session rows for a day into working time: gaps between rows count up to a
-# cap, so a session left open overnight does not read as a working day.
+# cap, so a session left open overnight does not read as a working day; and
+# is_interactive, which leaves out sessions a program started.
 #
 # Usage: make test
 
@@ -72,6 +73,26 @@ record "" "$(intervals 09:00)" "a single row is no interval"
 record "09:00-09:25" "$(intervals 09:00 09:10 09:25)" "close rows join into one interval"
 record "09:00-09:15 17:00-17:05" "$(intervals 09:00 17:00 17:05)" "a long pause ends the interval at the cap"
 record "09:00-09:10" "$(intervals 09:05 09:00 09:10 09:10)" "rows out of order and repeated rows are handled"
+
+# interactive <json row>: is_interactive of that transcript row.
+interactive() {
+    python3 -I -B - "$SCRIPTS" "$1" <<'EOF'
+import json
+import sys
+
+sys.path.insert(0, sys.argv[1])
+from collect import is_interactive
+
+print(is_interactive(json.loads(sys.argv[2])))
+EOF
+}
+
+echo "is_interactive"
+record "True" "$(interactive '{"entrypoint": "claude-desktop"}')" "a desktop session counts"
+record "True" "$(interactive '{"entrypoint": "cli"}')" "a terminal session counts"
+record "True" "$(interactive '{}')" "a row from before entrypoints were recorded counts"
+record "False" "$(interactive '{"entrypoint": "sdk-py"}')" "a Python Agent SDK run is left out"
+record "False" "$(interactive '{"entrypoint": "sdk-cli"}')" "an Agent SDK CLI run is left out"
 
 echo ""
 echo "$((count - failures))/$count passed"

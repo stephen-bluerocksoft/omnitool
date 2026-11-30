@@ -52,6 +52,11 @@ Event = tuple[str, str, str, str, str, str, str]
 Thread = tuple[str, int, bool, str, str, str, str]
 
 
+def is_interactive(row: dict) -> bool:
+    """Whether a transcript row comes from a session a person ran, not one a program started through the Agent SDK."""
+    return not str(row.get("entrypoint") or "").startswith("sdk")
+
+
 def active_intervals(moments: list[dt.datetime]) -> list[tuple[dt.datetime, dt.datetime]]:
     """Turn moments into working intervals: each gap to the next moment counts up to ACTIVE_GAP_CAP."""
     intervals: list[tuple[dt.datetime, dt.datetime]] = []
@@ -472,7 +477,7 @@ class Collector:
         return dirty
 
     def sessions(self) -> None:
-        """Claude Code sessions per day and repository: counts and branches, never prompt text."""
+        """Claude Code sessions a person ran, per day and repository: counts and branches, never prompt text."""
         base = Path("~/.claude/projects").expanduser()
         if not self.transcripts or not base.is_dir():
             self.note(
@@ -485,12 +490,16 @@ class Collector:
         days: dict[tuple[str, str], dict] = collections.defaultdict(
             lambda: {"sessions": set(), "prompts": 0, "branches": set(), "moments": []}
         )
+        automated: set[str] = set()
         for transcript in base.glob("*/*.jsonl"):  # top-level sessions only; subagent files nest deeper
             if dt.datetime.fromtimestamp(transcript.stat().st_mtime, self.tz) < self.start:
                 continue
             for row in self.user_rows(transcript):
                 moment = self.local(row["timestamp"])
                 if not self.start <= moment < self.end:
+                    continue
+                if not is_interactive(row):
+                    automated.add(row.get("sessionId") or str(transcript))
                     continue
                 cwd = row["cwd"]
                 if cwd not in repo_of:
@@ -515,7 +524,12 @@ class Collector:
                 "branches: " + (", ".join(sorted(day["branches"])) or "none"),
                 f"prompts={day['prompts']} span={first:%H:%M}-{last:%H:%M} active={active_minutes(day['moments'])}m",
             )
-        self.note("transcripts", "ok", f"{len(days)} repo-days of Claude Code sessions (repo and branch only)")
+        self.note(
+            "transcripts",
+            "ok",
+            f"{len(days)} repo-days of Claude Code sessions (repo and branch only); "
+            f"{len(automated)} Agent SDK sessions left out as automated runs",
+        )
 
     def user_rows(self, transcript: Path) -> list[dict]:
         """Read the user rows of one transcript, skipping lines that are not JSON."""

@@ -151,20 +151,20 @@ The user pastes the timetrack into a system that **does not support markdown**. 
 
 Run this phase only when the user asks to enter, log or submit hours. Entering hours is an outward action: nothing is sent until the user approves the exact entries in step 19.
 
-14. **Allocate the hours.** `billing.toml` in this skill's directory maps each repository to a billing rate, lists the side projects that are never billed (`exclude.repos`, plus `exclude.prefixes` for names such as scratchpad folders that change every run), and sets the day length, the rounding increment, the `measured_days` whose total is measured rather than fixed, the `minimum_days` measured but never below the day length, and the company `holidays` with the `holiday_rate` that tops a holiday up to the day length.
+14. **Allocate the hours.** `~/.config/omni-timetrack/billing.toml` maps each repository to a billing rate, lists the side projects that are never billed (`exclude.repos`, plus `exclude.prefixes` for names such as scratchpad folders that change every run), and sets the day length, the rounding increment, the `measured_days` whose total is measured rather than fixed, the `minimum_days` measured but never below the day length, and the company `holidays` with the `holiday_rate` that tops a holiday up to the day length. It names clients and billing codes, so it lives outside the repository; when it is missing, copy `<skill-dir>/billing.example.toml` there and fill in the person's rates with them, using the rate list from step 15.
 
     ```sh
     python3 -I <skill-dir>/scripts/allocate.py --since <first-day> --until <last-day> \
       --events <scratch-dir>/timetrack/events.tsv --activity <scratch-dir>/timetrack/activity.tsv \
-      --mapping <skill-dir>/billing.toml --out <scratch-dir>/timetrack/entries.json
+      --mapping ~/.config/omni-timetrack/billing.toml --out <scratch-dir>/timetrack/entries.json
     ```
 
     Each day with billable activity gets `day_hours`; on a day of the week in `minimum_days`, the larger of `day_hours` and its measured working time; or on a day in `measured_days` its measured working time -- the billable repositories' Claude Code working intervals from `activity.tsv` merged into one timeline, so parallel sessions count once; events outside sessions add nothing to it; a date in `holidays` is measured the same way, and an entry on `holiday_rate` tops it up to `day_hours`, so a holiday with no work gets `day_hours` of holiday time -- split across its rates in proportion to each repository's active time and rounded so the day's entries sum to that total. Repositories on the same rate share one entry, because the site accepts one entry per rate per day.
 
-    - Exit 3 prints `unmapped: <repo>` for each repository with no rate. Ask the user for each one with a structured question: the rates from step 15 as options, plus "Never bill (side project)". When a past entry's notes name that repository, recommend its rate. Write the answer into `skills/omni-timetrack/billing.toml` in the omnitool clone (`[rates]`, or `[exclude]`), copy that file over this skill's installed `billing.toml`, and run the allocator again. Tell the user the mapping change is uncommitted.
+    - Exit 3 prints `unmapped: <repo>` for each repository with no rate. Ask the user for each one with a structured question: the rates from step 15 as options, plus "Never bill (side project)". When a past entry's notes name that repository, recommend its rate. Write the answer into `~/.config/omni-timetrack/billing.toml` (`[rates]`, or `[exclude]`) and run the allocator again.
     - Exit 2 means the mapping or events file is invalid: report the message and stop.
 
-15. **Read the site's state in the browser.** Use Claude in Chrome on a tab at the `site` from `billing.toml`. If it shows the login page, ask the user to sign in and stop; never type credentials. The deployed API sits under `/api/`, takes the page's own token, and ignores date filters on `/api/time-entries/`, so filter by date in the page. Run this with `javascript_tool`, setting `months` to the `[year, month]` pairs in the range. It returns no token.
+15. **Read the site's state in the browser.** Use Claude in Chrome on a tab at the `site` from the mapping. If it shows the login page, ask the user to sign in and stop; never type credentials. The deployed API sits under `/api/`, takes the page's own token, and ignores date filters on `/api/time-entries/`, so filter by date in the page. Run this with `javascript_tool`, setting `months` to the `[year, month]` pairs in the range. It returns no token.
 
     ```js
     const h = {Authorization: 'Bearer ' + localStorage.getItem('access_token')};

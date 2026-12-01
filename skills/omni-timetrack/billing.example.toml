@@ -1,0 +1,32 @@
+# Example of the mapping scripts/allocate.py reads. Copy it to
+# ~/.config/omni-timetrack/billing.toml and fill in your own rates there:
+# the real file names clients and billing codes, so it stays out of this
+# repository. Repository names are as collect.py writes them: owner/name
+# from the clone's origin, local:<folder> with no origin, or
+# folder:<path> outside any repository.
+
+site = "https://timetracker.example.com"
+day_hours = 8
+increment = 0.25
+# Days whose total is the measured Claude Code working time (parallel
+# sessions counted once) rather than day_hours.
+measured_days = ["Saturday", "Sunday"]
+# Days whose total is the measured time but never less than day_hours, for
+# work the sessions cannot see: meetings, email, reviews on the web.
+minimum_days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+# Company holidays: measured like weekends, with holiday time topping the
+# day up to day_hours. Add each year's dates as the calendar is published.
+holidays = ["2026-01-01"]
+holiday_rate = { id = 900, label = "HOL - Holiday" }
+
+# Rate ids and labels as the timetracker lists them for you.
+[rates]
+"example-org/client-app" = { id = 101, label = "CLIENT - Development" }
+"example-org/client-api" = { id = 101, label = "CLIENT - Development" }
+"example-org/internal-tools" = { id = 102, label = "OH - Overhead" }
+
+# Never counted toward the day, never billed.
+[exclude]
+repos = ["example-user/side-project", "folder:/home/example"]
+# Names that change every run, such as Claude sessions in scratchpads.
+prefixes = ["folder:/tmp/"]

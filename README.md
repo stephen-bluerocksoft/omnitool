@@ -31,7 +31,7 @@ This copies skills and agents into `~/.claude/` and injects the global rules int
 | `omni-stack-land` | Land changes across a stack of branches: build every new head in a throwaway clone, run the gates on each, show exactly what would be pushed, and push it atomically on approval |
 | `omni-pr-address` | Evaluate review feedback on a pull request, implement what holds up, and report back |
 | `omni-release` | Review what ships since the last tag, check migrations, configuration and rollback safety, then tag and confirm the release after approval |
-| `omni-timetrack` | Generate a timetrack entry summarizing work for management, for a day or any range, from commits on every branch (pushed or not), pull requests, reviews, comments, issues, Claude Code sessions and Slack |
+| `omni-timetrack` | Generate a timetrack entry summarizing work for management, for a day or any range, from commits on every branch (pushed or not), pull requests, reviews, comments, issues, Claude Code sessions and Slack, and on request enter the hours into the timetracker under each repository's billing code after you approve the exact entries |
 
 ## Agents
 

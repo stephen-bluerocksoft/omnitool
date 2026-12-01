@@ -9,8 +9,10 @@ the work -- commit search, pull request branches, reviews, comments, issues,
 local clones on every branch, and Claude Code session transcripts -- and
 buckets each event into a day in the person's own timezone.
 
-Writes two files to --out:
+Writes three files to --out:
   events.tsv     one row per event: date, time, kind, repo, ref, title, detail
+  activity.tsv   each repository's Claude Code working intervals per day:
+                 date, repo, start, end (ISO timestamps)
   coverage.txt   which sources ran, what each found or why it failed, and the
                  gaps the summary must disclose
 
@@ -25,6 +27,7 @@ import argparse
 import collections
 import concurrent.futures
 import datetime as dt
+import itertools
 import json
 import os
 import re
@@ -41,9 +44,35 @@ SEARCH_CAP = 1000  # the search API returns at most this many results per query
 SKIP_DIRS = {"node_modules", "venv", "__pycache__", "dist", "build"}
 SQUASH_SUFFIX = re.compile(r"\(#(\d+)\)$")
 MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from ")
+# A pause longer than this between session rows counts as this much work, so a
+# session left open overnight does not read as a working day.
+ACTIVE_GAP_CAP = dt.timedelta(minutes=15)
 
 Event = tuple[str, str, str, str, str, str, str]
 Thread = tuple[str, int, bool, str, str, str, str]
+
+
+def is_interactive(row: dict) -> bool:
+    """Whether a transcript row comes from a session a person ran, not one a program started through the Agent SDK."""
+    return not str(row.get("entrypoint") or "").startswith("sdk")
+
+
+def active_intervals(moments: list[dt.datetime]) -> list[tuple[dt.datetime, dt.datetime]]:
+    """Turn moments into working intervals: each gap to the next moment counts up to ACTIVE_GAP_CAP."""
+    intervals: list[tuple[dt.datetime, dt.datetime]] = []
+    for earlier, later in itertools.pairwise(sorted(moments)):
+        end = earlier + min(later - earlier, ACTIVE_GAP_CAP)
+        if intervals and earlier <= intervals[-1][1]:
+            intervals[-1] = (intervals[-1][0], max(intervals[-1][1], end))
+        elif end > earlier:
+            intervals.append((earlier, end))
+    return intervals
+
+
+def active_minutes(moments: list[dt.datetime]) -> int:
+    """Sum the gaps between consecutive moments, each capped at ACTIVE_GAP_CAP, in whole minutes."""
+    total = sum((end - start for start, end in active_intervals(moments)), dt.timedelta())
+    return int(total.total_seconds() // 60)
 
 
 class GhError(RuntimeError):
@@ -168,6 +197,7 @@ class Collector:
         self.login = ""
         self.emails = {e.lower() for e in args.email}
         self.events: list[Event] = []
+        self.activity: list[tuple[str, str, str, str]] = []  # (date, repo, start, end) of session working time
         self.coverage: list[str] = []
         self.commits: dict[tuple[str, str, int], dict] = {}  # (repo, subject, author epoch) -> commit
         self.prs: set[tuple[str, int]] = set()
@@ -447,7 +477,7 @@ class Collector:
         return dirty
 
     def sessions(self) -> None:
-        """Claude Code sessions per day and repository: counts and branches, never prompt text."""
+        """Claude Code sessions a person ran, per day and repository: counts and branches, never prompt text."""
         base = Path("~/.claude/projects").expanduser()
         if not self.transcripts or not base.is_dir():
             self.note(
@@ -458,14 +488,18 @@ class Collector:
             return
         repo_of: dict[str, str] = {}
         days: dict[tuple[str, str], dict] = collections.defaultdict(
-            lambda: {"sessions": set(), "prompts": 0, "branches": set(), "first": None, "last": None}
+            lambda: {"sessions": set(), "prompts": 0, "branches": set(), "moments": []}
         )
+        automated: set[str] = set()
         for transcript in base.glob("*/*.jsonl"):  # top-level sessions only; subagent files nest deeper
             if dt.datetime.fromtimestamp(transcript.stat().st_mtime, self.tz) < self.start:
                 continue
             for row in self.user_rows(transcript):
                 moment = self.local(row["timestamp"])
                 if not self.start <= moment < self.end:
+                    continue
+                if not is_interactive(row):
+                    automated.add(row.get("sessionId") or str(transcript))
                     continue
                 cwd = row["cwd"]
                 if cwd not in repo_of:
@@ -476,18 +510,26 @@ class Collector:
                 day["prompts"] += isinstance((row.get("message") or {}).get("content"), str)
                 if row.get("gitBranch"):
                     day["branches"].add(row["gitBranch"])
-                day["first"] = moment if day["first"] is None else min(day["first"], moment)
-                day["last"] = moment if day["last"] is None else max(day["last"], moment)
-        for (_, repo), day in days.items():
+                day["moments"].append(moment)
+        for (date, repo), day in days.items():
+            self.activity.extend(
+                (date, repo, start.isoformat(), end.isoformat()) for start, end in active_intervals(day["moments"])
+            )
+            first, last = min(day["moments"]), max(day["moments"])
             self.emit(
-                day["first"],
+                first,
                 "session",
                 repo,
                 f"{len(day['sessions'])} sessions",
                 "branches: " + (", ".join(sorted(day["branches"])) or "none"),
-                f"prompts={day['prompts']} span={day['first']:%H:%M}-{day['last']:%H:%M}",
+                f"prompts={day['prompts']} span={first:%H:%M}-{last:%H:%M} active={active_minutes(day['moments'])}m",
             )
-        self.note("transcripts", "ok", f"{len(days)} repo-days of Claude Code sessions (repo and branch only)")
+        self.note(
+            "transcripts",
+            "ok",
+            f"{len(days)} repo-days of Claude Code sessions (repo and branch only); "
+            f"{len(automated)} Agent SDK sessions left out as automated runs",
+        )
 
     def user_rows(self, transcript: Path) -> list[dict]:
         """Read the user rows of one transcript, skipping lines that are not JSON."""
@@ -536,6 +578,9 @@ class Collector:
         with (out / "events.tsv").open("w") as handle:
             handle.write("date\ttime\tkind\trepo\tref\ttitle\tdetail\n")
             handle.writelines("\t".join(row) + "\n" for row in self.events)
+        with (out / "activity.tsv").open("w") as handle:
+            handle.write("date\trepo\tstart\tend\n")
+            handle.writelines("\t".join(row) + "\n" for row in sorted(self.activity))
         active = {row[0] for row in self.events}
         span = (self.until - self.since).days + 1
         empty = [

@@ -15,10 +15,13 @@ cannot see. A date in holidays is measured the same
 way, and an entry on holiday_rate tops the day up to day_hours, so a holiday
 with no work in the --since/--until range gets day_hours of holiday time.
 
-A repository's active time is the `active=NNm` its session rows report that
-day; a repository with no session activity that day
-counts EVENT_MINUTES per event instead, so commits made inside a session are
-not counted twice. Excluded repositories -- named in exclude.repos, or starting
+A repository's active time is its share of the day's billable session
+timeline from activity.tsv: each stretch of time is divided equally among the
+repositories with a session working in it, so two parallel repositories get
+half each and three get a third each, and the shares add up to the merged
+total with nothing counted twice. A repository with no session activity that
+day counts EVENT_MINUTES per event instead, so commits made inside a session
+are not counted twice. Excluded repositories -- named in exclude.repos, or starting
 with an exclude.prefixes entry -- are dropped before the split.
 
 Writes --out as JSON: a list of {date, billing_rate, label, hours, repos,
@@ -37,6 +40,7 @@ import argparse
 import collections
 import csv
 import datetime as dt
+import itertools
 import json
 import re
 import sys
@@ -161,6 +165,17 @@ def union_minutes(intervals: list[tuple[dt.datetime, dt.datetime]]) -> int:
     return int(total.total_seconds() // 60)
 
 
+def shared_minutes(intervals: dict[str, list[tuple[dt.datetime, dt.datetime]]]) -> dict[str, Decimal]:
+    """Each repository's minutes when every stretch of time is split equally among the repositories working in it."""
+    points = sorted({moment for spans in intervals.values() for span in spans for moment in span})
+    shares: dict[str, Decimal] = collections.defaultdict(Decimal)
+    for start, end in itertools.pairwise(points):
+        working = [repo for repo, spans in intervals.items() if any(a <= start and end <= b for a, b in spans)]
+        for repo in working:
+            shares[repo] += Decimal((end - start).total_seconds()) / 60 / len(working)
+    return shares
+
+
 def measured_units(intervals: dict[str, list], mapping: dict) -> int:
     """A measured day's total in increments: billable session time with parallel sessions counted once."""
     covered = [interval for repo, spans in intervals.items() if not is_excluded(repo, mapping) for interval in spans]
@@ -168,7 +183,7 @@ def measured_units(intervals: dict[str, list], mapping: dict) -> int:
     return int(exact.to_integral_value(rounding=ROUND_HALF_UP))
 
 
-def split(weights: dict[int, int], units: int) -> dict[int, int]:
+def split(weights: dict[int, Decimal], units: int) -> dict[int, int]:
     """Split units across keys in proportion to weight by largest remainder; keys that get 0 are dropped."""
     total = sum(weights.values())
     exact = {key: Decimal(units * weight) / total for key, weight in weights.items()}
@@ -222,19 +237,24 @@ def allocate(
             units = max(day_units, measured_units(activity.get(date, {}), mapping))
         else:
             units = day_units
-        by_rate: dict[int, int] = collections.Counter()
+        billable = {
+            repo: spans for repo, spans in activity.get(date, {}).items() if spans and not is_excluded(repo, mapping)
+        }
+        shared = shared_minutes(billable)
+        by_rate: dict[int, Decimal] = collections.defaultdict(Decimal)
         repos_of: dict[int, list[str]] = collections.defaultdict(list)
         rate_of: dict[int, dict] = {}
         for repo, minutes in sorted(days.get(date, {}).items()):
             if is_excluded(repo, mapping):
                 continue
             rate_id = rates[repo]["id"]
-            by_rate[rate_id] += minutes
+            by_rate[rate_id] += shared[repo] if repo in billable else Decimal(minutes)
             repos_of[rate_id].append(repo)
             rate_of[rate_id] = rates[repo]
         work = split(by_rate, units) if by_rate else {}
         for rate_id, share in sorted(work.items()):
-            entries.append(entry(date, rate_of[rate_id], share, mapping, repos_of[rate_id], by_rate[rate_id]))
+            minutes = int(by_rate[rate_id].to_integral_value(rounding=ROUND_HALF_UP))
+            entries.append(entry(date, rate_of[rate_id], share, mapping, repos_of[rate_id], minutes))
         top_up = day_units - sum(work.values())
         if holiday and top_up > 0:
             entries.append(entry(date, mapping["holiday_rate"], top_up, mapping, [], 0))

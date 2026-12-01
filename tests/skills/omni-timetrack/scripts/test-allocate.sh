@@ -176,7 +176,36 @@ activity weekend \
     "2026-11-14|example/gamma|10:00|11:30" \
     "2026-11-14|local:side-project|12:00|16:00"
 record "2026-11-14 10 1.50 example/alpha;2026-11-14 30 1.00 example/gamma;" "$(run weekend measured)" \
-    "overlapping sessions count once and an excluded repository adds nothing: 2.5 h split 4:3"
+    "overlapping sessions count once and an excluded repository adds nothing: 2.5 h split 3:2"
+
+echo "Parallel sessions split their shared time"
+events partial \
+    "2026-11-21|session|example/alpha|active=180m" \
+    "2026-11-21|session|example/beta|active=60m"
+activity partial \
+    "2026-11-21|example/alpha|09:00|12:00" \
+    "2026-11-21|example/beta|11:00|12:00"
+record "2026-11-21 10 2.50 example/alpha;2026-11-21 20 0.50 example/beta;" "$(run partial measured)" \
+    "two repositories halve the hour they share: 2 h alone + 0.5 h, and 0.5 h"
+events threeway \
+    "2026-11-22|session|example/alpha|active=180m" \
+    "2026-11-22|session|example/beta|active=180m" \
+    "2026-11-22|session|example/gamma|active=60m"
+activity threeway \
+    "2026-11-22|example/alpha|09:00|12:00" \
+    "2026-11-22|example/beta|09:00|12:00" \
+    "2026-11-22|example/gamma|09:00|10:00"
+record "2026-11-22 10 1.50 example/alpha;2026-11-22 20 1.25 example/beta;2026-11-22 30 0.25 example/gamma;" \
+    "$(run threeway measured)" \
+    "three repositories split their shared hour in thirds: 80, 80 and 20 minutes of 3 h"
+events partial-weekday \
+    "2026-11-17|session|example/alpha|active=180m" \
+    "2026-11-17|session|example/beta|active=60m"
+activity partial-weekday \
+    "2026-11-17|example/alpha|09:00|12:00" \
+    "2026-11-17|example/beta|11:00|12:00"
+record "2026-11-17 10 6.75 example/alpha;2026-11-17 20 1.25 example/beta;" "$(run partial-weekday)" \
+    "a fixed day is split by shared time too: 150 to 30 minutes of 8 h"
 events weekdays \
     "2026-11-16|session|example/alpha|active=30m"
 activity weekdays "2026-11-16|example/alpha|09:00|09:30"

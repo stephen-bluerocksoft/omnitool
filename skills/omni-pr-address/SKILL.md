@@ -347,7 +347,7 @@ Do NOT post anything to GitHub in this phase. Do NOT switch or clean branches --
    - **Wait for the issue (Recommended)** -- the user runs `/brs-file-issue` and passes back the reference; re-run this step
    - **Change it to `DECLINE`** -- the work will not be tracked; the reply and summary bullet use the `DECLINE` form, and the finding is marked `OVERRIDE`
 
-4. **Confirm the outward bundle.** Show it explicitly: the number of inline replies, **the threads to be resolved, by path and line**, and the summary comment. Then ask with the Guided decisions rule in the core standards -- nothing is posted until an approve option is selected:
+4. **Confirm the outward bundle.** Show it explicitly: the number of inline replies, **the threads to be resolved, by path and line**, and the summary comment -- in the message and, in full, in the **Post all** option's `preview`, so the question card shows it on its own. Then ask with the Guided decisions rule in the core standards -- nothing is posted until an approve option is selected:
    - **Post all (Recommended)** -- post every reply, resolve the listed threads, and post the summary, exactly as shown
    - **Edit the bundle** -- ask what to change, revise, show the bundle again, and ask again
    - **Don't post** -- stop; the pushed commits stay, and nothing reaches GitHub

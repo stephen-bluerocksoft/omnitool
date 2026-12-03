@@ -158,7 +158,7 @@ All git and gh commands that modify state (push, pr create) require write permis
       - <base is main/master, possible secrets in the diff, or a body line the check named that stays -- omit this section when there are none>
     ```
 
-11. **Ask the user to confirm** with the Guided decisions rule in the core standards. Selecting the first option is the go-ahead for the push and the PR shown in the plan, and nothing else:
+11. **Ask the user to confirm** with the Guided decisions rule in the core standards, with the step 10 plan in full in the **Create this PR** option's `preview` as well as in the message, so the question card shows it on its own. Selecting the first option is the go-ahead for the push and the PR shown in the plan, and nothing else:
     - **Create this PR (Recommended)** -- push the branch if needed and open the PR with this title, base, and body
     - **Edit the plan** -- ask what to change, revise, show the plan again, and ask again
     - **Don't create** -- stop with nothing pushed

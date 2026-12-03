@@ -41,7 +41,7 @@ Each build takes a new `--work` folder. A change to the plan, a local branch, or
 
 ### Phase 3: Approve
 
-Print the build's table, its commits, the resolutions it used, and its push command in full, then ask with the Guided decisions rule in the core standards:
+Print the build's table, its commits, the resolutions it used, and its push command in full, in the message and in the **Push this stack** option's `preview`, then ask with the Guided decisions rule in the core standards:
 
 - **Push this stack (Recommended)** -- run that command, unchanged
 - **Change the plan** -- revise, build again, and ask again

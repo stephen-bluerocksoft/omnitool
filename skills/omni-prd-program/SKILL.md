@@ -254,7 +254,8 @@ If `/omni-prd-review` has reviewed this PRD (`temp/prd-review-<slug>.md`, or a r
 names), read it first. The review covers only what a PRD design review can settle, so this step
 still grounds the PRD's claims itself, and records platform, vendor, and sibling-program
 dependencies as "Outside the repo" rows. Treat the review's questions for the product owner as open
-questions for this stage unless the user has since answered them.
+questions for this stage unless the user has since answered them. An answer to one of its Scope
+for the stage questions is the deferral decision Step P4 records for that item.
 
 ### Step P3: Split into epics
 

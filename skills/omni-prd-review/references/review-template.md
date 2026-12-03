@@ -26,6 +26,12 @@ must settle>. <Q> questions for the product owner.
 
 1. **<Name>.** <Side A (citation)> versus <side B (citation)>, which no precedence rule settles.
 
+## Scope for the stage
+
+Stage: <the Operating context or the PRD's stated stage, with its source; or "none recorded">.
+
+- **<Ask> (<PRD citation>; <nice-to-have | speculative>).** <What a user loses without it.>
+
 ## Questions for the product owner
 
 - [ ] <Question> (<the finding it comes from>)

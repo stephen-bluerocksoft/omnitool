@@ -197,7 +197,7 @@ Run this phase only when the user asks to enter, log or submit hours. Entering h
     - the days left out in step 16
     - the complete JSON array of request bodies in a ` ```json ` fence
 
-    Then ask with a structured question: **Submit these N entries** (recommended), **Edit**, or **Cancel**. Only that Submit option is a go-ahead, and only for the payload shown. A free-text reply, or a change to any hours, rate or note, means printing the full preview again and asking again.
+    Then ask with a structured question: **Submit these N entries** (recommended), **Edit**, or **Cancel**, with the same table and JSON in full in the Submit option's `preview`, so the question card shows the payload on its own. Only that Submit option is a go-ahead, and only for the payload shown. A free-text reply, or a change to any hours, rate or note, means printing the full preview again and asking again.
 
 20. **Submit** with `javascript_tool` in the same tab, pasting the approved array as `bodies` unchanged. It posts in order and stops at the first refusal.
 
@@ -221,7 +221,7 @@ Run this phase only when the user asks to enter, log or submit hours. Entering h
     - existing rate with no proposed entry: a deletion
     - proposed rate with no existing entry: a new entry, with notes written as in step 17
 
-    Leave out days in months whose timesheet has `can_edit` false, and entries linked to an invoice. Print every change in full -- entry id, date, rate, old and new hours, and the exact body of each request -- with each day's old and new totals, then ask: **Apply these N changes** (recommended), **Edit**, or **Cancel**. On approval, run the changes with `javascript_tool` in the timetracker tab, in order, stopping at the first refusal: `PUT /api/time-entries/<id>/` with the entry's full body (`billing_rate`, `date` and `notes` as they are on the site, the new `hours`), `DELETE /api/time-entries/<id>/`, and `POST` as in step 20. The deployed API refuses a partial `PATCH` that omits `billing_rate` as a rate the person may not bill, so always send the full body. Then read back as in step 21. A deletion cannot be undone from here.
+    Leave out days in months whose timesheet has `can_edit` false, and entries linked to an invoice. Print every change in full -- entry id, date, rate, old and new hours, and the exact body of each request -- with each day's old and new totals, then ask: **Apply these N changes** (recommended), **Edit**, or **Cancel**, with the same changes in full in the Apply option's `preview`. On approval, run the changes with `javascript_tool` in the timetracker tab, in order, stopping at the first refusal: `PUT /api/time-entries/<id>/` with the entry's full body (`billing_rate`, `date` and `notes` as they are on the site, the new `hours`), `DELETE /api/time-entries/<id>/`, and `POST` as in step 20. The deployed API refuses a partial `PATCH` that omits `billing_rate` as a rate the person may not bill, so always send the full body. Then read back as in step 21. A deletion cannot be undone from here.
 
 ## Important Rules
 

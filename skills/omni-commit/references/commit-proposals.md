@@ -45,7 +45,7 @@ Not included:
 - **A body** is worth writing when the commit is permanent history: landing on `main` or `dev`, a hotfix, or any branch that will not be squashed or rebased before merge. On a branch whose history will be rewritten, a clear subject line is enough.
 - **Not included** is the part the user cannot reconstruct from the diff. List every changed file you are leaving out and why, including ones you judged out of scope. A scope decision buried in prose does not get reviewed.
 
-Print the full plan in the visible text of the message that asks -- not in thinking, not only in an earlier turn, and never by reference ("the plan above") -- then ask for the go-ahead with the Guided decisions rule in the core standards. "Commit as shown" means shown in that message. The options:
+Print the full plan in the visible text of the message that asks -- not in thinking, not only in an earlier turn -- and put the same plan in full in the **Commit as shown** option's `preview`. The question card can appear without the message, so the question stands on its own and never points elsewhere ("the plan above"). Then ask for the go-ahead with the Guided decisions rule in the core standards. "Commit as shown" means shown in that preview and that message. The options:
 
 - **Commit as shown (Recommended)** -- creates exactly the commits in the plan; selecting it is the go-ahead for those commits and no others
 - **Edit the plan** -- regroup, reword, or change what is included; revise the plan, show it again, and ask again

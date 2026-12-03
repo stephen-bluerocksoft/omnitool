@@ -77,8 +77,9 @@ Present, in this order:
 - **Steps**: the exact tag and push commands from the project's process.
 
 If an **Unverified** item blocks the release, do not ask for the go-ahead: report what to run and
-stop. Otherwise ask for an explicit go-ahead with the Guided decisions rule in the core standards. The
-tag push is irreversible, so the options are:
+stop. Otherwise ask for an explicit go-ahead with the Guided decisions rule in the core standards,
+with the proposal in full in the **Release as proposed** option's `preview` as well as in the message.
+The tag push is irreversible, so the options are:
 
 - **Release as proposed (Recommended)** -- tag `HEAD_SHA` with the proposed version and push that tag
   in Phase 5

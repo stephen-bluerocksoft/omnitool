@@ -20,14 +20,14 @@ This copies skills and agents into `~/.claude/` and injects the global rules int
 | ----- | ----------- |
 | `omni-spec-create` | Create spec artifacts for a feature using the spec-first workflow, including a new spec that supersedes a merged one |
 | `omni-spec-modify` | Change an in-flight (unmerged) feature's spec before implementation, cascading edits through the artifacts -- or any feature's, when the project constitution records Living Spec |
-| `omni-spec-implement` | Implement a feature from its spec with post-implementation verification |
+| `omni-spec-implement` | Implement a feature from its spec with post-implementation verification, then run `brs-preflight` on the finished branch |
 | `omni-plan-implement` | Execute an approved plan-mode plan with verification and proactive test creation |
 | `omni-prd-review` | Adversarial review of a PRD for its design review -- finds the domain gaps, ambiguities, contradictions, and asks beyond the product's stage that the product owner can settle, and turns them into questions; leaves engineering and dependencies to planning |
 | `omni-design-review` | Adversarial engineering review of a design proposal against the code it changes -- checks its claims on the default branch and reports only what the spec must settle or fix |
 | `omni-prd-program` | Turn a PRD into a program of devbot epics -- program.md, design.md, and per-epic seeds |
 | `omni-spec-align` | Audit and sync an in-flight feature's spec artifacts with the implementation on its branch (any feature's, when the project constitution records Living Spec) |
 | `omni-commit` | Group changes into conventional commits, propose them for approval, and commit what is approved |
-| `omni-pr-create` | Create a pull request from the current branch using gh CLI, with a body checked for commit hashes, commit lists, and check numbers |
+| `omni-pr-create` | Create a pull request from the current branch using gh CLI, with a body checked for commit hashes, commit lists, and check numbers, after checking that `brs-preflight` ran on the code it pushes |
 | `omni-stack-land` | Land changes across a stack of branches: build every new head in a throwaway clone, run the gates on each, show exactly what would be pushed, and push it atomically on approval |
 | `omni-pr-address` | Evaluate review feedback on a pull request, implement what holds up, and report back |
 | `omni-release` | Review what ships since the last tag, check migrations, configuration and rollback safety, then tag and confirm the release after approval |

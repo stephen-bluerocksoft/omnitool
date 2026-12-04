@@ -63,20 +63,6 @@ All git and gh commands that modify state (push, pr create) require write permis
      - **Update it (Recommended)** -- continue, redrafting that PR's title and body from the whole branch; the step 10 plan shows the result and step 11 approves it
      - **Abort** -- leave the existing PR as it is and stop
 
-   **Check that preflight ran on this code.** BRS Codex's `brs-preflight` records its verdict against the exact content it checked. Run:
-
-   ```sh
-   bash ~/.claude/skills/brs-preflight/scripts/preflight-record.sh check HEAD
-   ```
-
-   - It prints `PASS` -- note it for the step 10 plan.
-   - It prints `DECISIONS_NEEDED` or `CHANGES_NEEDED` -- the code is what preflight checked, but it left work open: name the verdict under Flags in the step 10 plan.
-   - It prints `none` (exit 1) -- preflight never checked this code, or the branch changed after it did. Ask with the Guided decisions rule in the core standards:
-     - **Run preflight first (Recommended)** -- invoke `brs-preflight` with the Skill tool and stop here; its fixes are left uncommitted, so the user commits them (`/omni-commit`) and runs this skill again. Its pros: the PR is opened on tested, reviewed, documented code; its cons: the PR waits for the run
-     - **Open the PR without it** -- continue, with "preflight not run on this code" under Flags in the step 10 plan
-     - **Stop** -- end the run with nothing pushed
-   - The script is missing or exits 2 -- BRS Codex is not installed or the check could not run: say so under Flags and continue.
-
 ### Phase 2: Draft the PR
 
 6. **Analyze ALL commits** between base and HEAD. Do NOT just look at the latest commit -- the PR encompasses the entire branch diff.
@@ -162,7 +148,6 @@ All git and gh commands that modify state (push, pr create) require write permis
     Branch: <current-branch> -> <base-branch>
     Commits: <N> commit(s)
     Push needed: yes/no
-    Preflight: <PASS on this code | its open verdict | not run on this code>
 
     Title: <pr-title>
 

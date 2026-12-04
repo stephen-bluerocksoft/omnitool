@@ -1,11 +1,11 @@
 ---
 name: omni-spec-implement
-description: Implement a feature from its spec artifacts, then converge it against the spec, align the spec, and green the test suite. Use ONLY when the current feature branch already has spec.md, plan.md, and tasks.md -- whether tasks remain open or the list is already fully checked off, since convergence verifies the code actually satisfies the spec either way. Never use it to scaffold a new spec (use omni-spec-create) and never on a vague "build X".
+description: Implement a feature from its spec artifacts, then converge it against the spec, align the spec, run brs-preflight (tests, review, fixes, docs), and green the test suite. Use ONLY when the current feature branch already has spec.md, plan.md, and tasks.md -- whether tasks remain open or the list is already fully checked off, since convergence verifies the code actually satisfies the spec either way. Never use it to scaffold a new spec (use omni-spec-create) and never on a vague "build X".
 ---
 
 # omni.spec.implement
 
-**Confirm before implementing.** This flow writes code across many files, rewrites the spec artifacts to match what was built, and runs the full test suite -- fixing pre-existing failures too (Step 6). Before running Step 1, state which spec/branch you will implement and how many incomplete tasks remain, then ask with the Guided decisions rule in the core standards. Selecting the first option is the go-ahead for this flow on that spec, and nothing else:
+**Confirm before implementing.** This flow writes code across many files, rewrites the spec artifacts to match what was built, runs `brs-preflight` (Step 5), and runs the full test suite -- fixing pre-existing failures too (Step 6). Before running Step 1, state which spec/branch you will implement and how many incomplete tasks remain, then ask with the Guided decisions rule in the core standards. Selecting the first option is the go-ahead for this flow on that spec, and nothing else:
 
 - **Implement now (Recommended)** -- run Steps 1 to 7 on every incomplete task
 - **Implement a subset** -- ask which tasks, restate the scope, and ask again (Step 1 item 6)
@@ -87,7 +87,7 @@ Run the Speckit implement phase to execute tasks from `tasks.md`: invoke the `sp
 
 ## Step 3: Post-Implementation Verification
 
-Two passes, run in order. **3a (converge)** covers spec compliance -- requirements, plan decisions, constitution. **3b (test audit)** covers what converge deliberately does not: whether the repo's own testing conventions are honoured for the code that changed.
+**3a (converge)** covers spec compliance -- requirements, plan decisions, constitution. What converge deliberately does not cover -- the repo's testing conventions, the standards and bug review, and the docs -- is `brs-preflight`'s, in Step 5, once the code is final.
 
 ### 3a: Converge
 
@@ -96,7 +96,7 @@ Converge is the spec-compliance verification pass. **Do NOT hand-roll a task-by-
 Run the converge/implement cycle until the feature converges:
 
 1. Invoke the `speckit-converge` skill. It reports one of two outcomes:
-   - **`converged`** -- the implementation satisfies the spec, plan, and tasks. `tasks.md` is left byte-for-byte unchanged. Record the summary counts and go to Step 3b.
+   - **`converged`** -- the implementation satisfies the spec, plan, and tasks. `tasks.md` is left byte-for-byte unchanged. Record the summary counts and go to Step 4.
    - **`tasks_appended`** -- it appended a `## Phase N: Convergence` section to `tasks.md` with one task per finding, ordered CRITICAL/HIGH first and traced to a `source-ref` (`FR-003`, `US1/AC2`, `plan: storage decision`, `Constitution II`) and a `gap-type` (`missing`, `partial`, `contradicts`, `unrequested`).
 
 2. On `tasks_appended`, record the findings table, then invoke `speckit-implement` again to execute the newly appended Phase N tasks.
@@ -113,51 +113,27 @@ Handling specific gap types:
 
 Checkbox integrity is handled a layer down, not here. When the BRS Codex `orchestrating-speckit-implementation` skill is installed, it runs inside every `speckit-implement` call and gates on `spec-task-verifier`, which confirms each `[X]` is backed by real, non-stub code. Converge covers spec-satisfaction; that pass covers task-claim integrity. Do not add a third verification pass of your own on top of either.
 
-### 3b: Test Audit
-
-Audit test coverage and pattern consistency for changed code:
-
-1. **Discover test setup** -- find test directories and identify the test framework from config files (`pytest.ini`, `jest.config.*`, `vitest.config.*`, etc.). Read 3-5 existing test files and extract naming patterns, directory structure, fixture/import patterns, assertion style, and mocking approach.
-
-2. **Identify changed code** -- run `git diff <base> --name-only --diff-filter=AM`, filter to source files only, and determine each file's expected test location based on discovered conventions.
-
-3. **Audit tests** -- for each changed source file, check:
-   - Does the expected test file exist?
-   - Does it follow the repo's naming, fixture, and assertion patterns?
-   - Does it cover the source file's public API?
-   - Does it compile/parse without errors?
-
-Record results as: missing tests, pattern deviations, and coverage gaps.
-
-## Step 4: Test Remediation Loop
-
-Spec-compliance gaps were already closed by the converge/implement cycle in Step 3a -- do not re-remediate them here. This step resolves the **Step 3b test-audit findings only**.
-
-**If the test audit reported zero issues**: skip to Step 5.
-
-**If the test audit found issues**:
-
-1. Read the specific findings from the audit result set
-2. Fix them:
-   - Missing tests: add tests following the repo's conventions
-   - Pattern deviations: update tests to match repo patterns
-   - Coverage gaps: extend the existing tests to cover the untested public API
-3. Re-run the test audit
-4. Review the new results
-
-**Cap at 2 remediation cycles.** If issues persist after 2 cycles, include them in the summary as unresolved items rather than looping indefinitely.
-
-If adding tests surfaces a genuine implementation gap that the spec calls for, do not patch it silently. Return to Step 3a and run one more converge cycle (within its 3-cycle cap) so the gap is captured as a traceable, `source-ref`-linked task. If the cap is already spent, record it as an unresolved item in the Step 7 summary.
-
-## Step 5: Align the Spec
+## Step 4: Align the Spec
 
 Bring the spec artifacts back in line with what was actually built -- the implementation is the source of truth at this point.
 
-**Order matters: alignment MUST come after convergence, never before.** Converge treats `spec.md` and `plan.md` as the source of intent and is append-only against them; align rewrites them to match the code. Aligning first would rewrite the spec to describe whatever was built -- including unrequested code -- and converge would then have nothing left to find. Step 3a establishes what the spec demanded; Step 5 records what was actually delivered.
+**Order matters: alignment MUST come after convergence, never before.** Converge treats `spec.md` and `plan.md` as the source of intent and is append-only against them; align rewrites them to match the code. Aligning first would rewrite the spec to describe whatever was built -- including unrequested code -- and converge would then have nothing left to find. Step 3a establishes what the spec demanded; Step 4 records what was actually delivered.
 
 Do NOT re-derive the alignment procedure here. Run the **omni-spec-align** skill, which is the single source of truth for spec alignment: pass it the spec directory for the current branch. Because the implement confirmation at the top of this skill already covers this work, omni-spec-align runs as a **sub-step of omni-spec-implement** and skips its own confirmation gate.
 
-When it returns, carry its "Artifacts Updated" and "Remaining Gaps" results into the Step 7 summary. omni-spec-align does not prompt while running as this sub-step: a decision it hands back -- a merged spec it refused to align, or a gap that needs a design decision -- goes into Step 7's decisions, and Steps 6 and 7 still run.
+When it returns, carry its "Artifacts Updated" and "Remaining Gaps" results into the Step 7 summary. omni-spec-align does not prompt while running as this sub-step: a decision it hands back -- a merged spec it refused to align, or a gap that needs a design decision -- goes into Step 7's decisions, and Steps 5 to 7 still run.
+
+## Step 5: Run Preflight
+
+Run BRS Codex's **brs-preflight** skill through the Skill tool on the branch. It is the single source of truth for the pre-PR pass -- test gaps (`brs-test`), the standards and bug review (`brs-review`), remediation of every finding with a determined fix, and documentation (`brs-docs`) -- over the finished code, uncommitted work included. Do NOT re-derive any of it here.
+
+**Order matters.** It runs after Step 4, so it reviews the code and the aligned spec as they will ship, and before Step 6, so the full suite also proves the fixes it applied. Running it earlier reviews code that later steps still change.
+
+It never commits or pushes. In an interactive session, let it put its own approvals and decisions to the user (its Phase 6) -- their answers are its to apply; with no user to answer, its report carries them open. Carry its verdict and its Tests, Review, Documentation, Approvals Needed, and Decisions Needed results into the Step 7 summary.
+
+If its tests surface a genuine implementation gap the spec calls for, do not patch it silently: return to Step 3a for one more converge cycle (within its 3-cycle cap) so the gap is a traceable, `source-ref`-linked task. If the cap is already spent, record it as an unresolved item in the Step 7 summary.
+
+If `brs-preflight` is not installed, say that BRS Codex must be installed (`make install` in its repository), run Steps 6 and 7, and list the skipped pass at the top of the summary -- the branch is not PR-ready without it.
 
 ## Step 6: Run Full Test Suite
 
@@ -223,13 +199,13 @@ Present the combined results from all verification, alignment, and test steps:
 - Constitution violations: N (list each; these are CRITICAL)
 - Unrequested code: N (state what was removed, and flag anything kept that needs `/omni-spec-modify` to legitimise)
 
-**Test Audit**:
+**Preflight**:
 
-- Framework detected: [name]
-- Tests present: N of N changed source files
-- Missing tests found and added: N
-- Pattern deviations found and fixed: N
-- Unresolved issues: N (list if any)
+- Verdict: **PASS**, **DECISIONS NEEDED**, or **CHANGES NEEDED** (or "skipped -- brs-preflight not installed")
+- Tests added, and coverage before and after
+- Review findings by severity, and how many were addressed
+- Documentation fixed, and what a person still has to write
+- Approvals and decisions: each one resolved in its Phase 6, and each still open
 
 ### Test Suite Results
 
@@ -250,10 +226,10 @@ For each layer that was run, report:
 
 ### Next Steps
 
-Suggest the user review the changes and commit when satisfied. If there are unresolved issues from any cap (Step 3a converge cycles, Step 4, or Step 6), list them as action items. If convergence did not reach `converged`, say so plainly -- the feature is not fully built to spec, and the outstanding Convergence tasks remain in `tasks.md` for a follow-up `/omni-spec-implement` run. Do NOT suggest running the test suite -- it has already been run.
+Suggest the user review the changes and commit when satisfied. If there are unresolved issues from any cap (Step 3a converge cycles, Step 5's preflight, or Step 6), list them as action items. If convergence did not reach `converged`, say so plainly -- the feature is not fully built to spec, and the outstanding Convergence tasks remain in `tasks.md` for a follow-up `/omni-spec-implement` run. Do NOT suggest running the test suite or `brs-preflight` -- both have already run.
 
 ### Decisions
 
-After the summary, ask the open decisions with the Guided decisions rule in the core standards: each kept unrequested item from Step 3a, and each decision omni-spec-align handed back in Step 5. A selected option that names a skill is the go-ahead to run it on the item shown; any other answer is recorded and ends the turn. With no decisions open, END your turn after the summary. With no user to answer, list them in the summary in the rule's shape instead of asking.
+After the summary, ask the open decisions with the Guided decisions rule in the core standards: each kept unrequested item from Step 3a, and each decision omni-spec-align handed back in Step 4, and each approval or decision preflight left open in Step 5. A selected option that names a skill is the go-ahead to run it on the item shown; any other answer is recorded and ends the turn. With no decisions open, END your turn after the summary. With no user to answer, list them in the summary in the rule's shape instead of asking.
 
 Apart from those questions, your response for this step MUST be a text message only -- no other tool calls, no file edits.

@@ -1,13 +1,13 @@
 ---
 name: omni-spec-align
-description: Audit alignment between an in-flight feature's spec artifacts and the implementation on its branch, updating the spec to match reality (implementation is the source of truth). Use when the feature's specs/NNN-name/ artifacts have not yet merged to the default branch and the code has diverged from them -- e.g. after implementing. Under Flow-Forward, the default, it never aligns a merged feature; a project whose constitution records Living Spec aligns merged features too. Also runs as the alignment sub-step of omni-spec-implement.
+description: Audit alignment between an in-flight feature's spec artifacts and the implementation on its branch, updating the spec to match what was built (implementation is evidence, not a replacement source of intent). Use when the feature's specs/NNN-name/ artifacts have not yet merged to the default branch and the code has diverged from them -- e.g. after implementing. Under Flow-Forward, the default, it never aligns a merged feature; a project whose constitution records Living Spec aligns merged features too. Also runs as the alignment sub-step of omni-spec-implement.
 ---
 
 # omni.spec.align
 
 ## Overview
 
-Audit alignment between specification artifacts and the actual implementation. When code has evolved past the spec during implementation, this command updates the spec to match reality -- the implementation is the source of truth at this point.
+Audit alignment between specification artifacts and the actual implementation. When code has evolved past the spec during implementation, this command updates the spec to match what was built -- the implementation is evidence of how it was built, not a replacement source of intent -- Spec Kit's Flow-Back model.
 
 This is NOT a code review or bug hunt. This command asks: **"Does the spec accurately describe what was built?"**
 
@@ -87,15 +87,15 @@ Do NOT flag trivial differences (variable naming, internal refactoring that pres
 
 ### Phase 4: Update Spec Artifacts
 
-For **each** deviation identified in Phase 3, update the spec to match what was built. The implementation is the source of truth for how the feature is built, not for what it owes a user: where a requirement and the code disagree and no recorded decision or test settles it, leave the requirement and carry the disagreement into Remaining Gaps as a decision.
+For **each** deviation identified in Phase 3, update the spec to match what was built. The implementation is evidence of how the feature is built, not of what it owes a user: where a requirement and the code disagree and no recorded decision or test settles it, leave the requirement and carry the disagreement into Remaining Gaps as a decision.
 
 | Artifact | What to update |
 | -------- | -------------- |
-| `spec.md` | Add/update functional requirements (FR-NNN) for behavior a user or caller can observe, acceptance scenarios, edge cases, assumptions. New FRs get sequential IDs continuing from the last one. Where the spec tags its FRs `[<class>; <source>]`, a new or changed FR keeps the tag, with this alignment as its source. |
+| `spec.md` | Add/update functional requirements (FR-NNN) for behavior a user or caller can observe, acceptance scenarios, edge cases, assumptions. New FRs get sequential IDs continuing from the last one. Write a new FR in Spec Kit's form, with no tag. |
 | `contracts/` | Update request/response schemas, status codes, handled event types, notes. Add new contract files if new APIs were introduced. |
 | `plan.md` | Update key technical decisions, project structure listing. Add new files. Remove files that were not created. |
-| `research.md` | Update a decision that changed and delete one that no longer explains anything. A new decision goes in `plan.md`. |
-| `tasks.md` | Reduce each completed task to one `[X]` line. Add a task for work done outside the plan only where nothing else in the directory names that work, as one line, with the next ID. Delete a task whose subject no longer exists. |
+| `research.md` | Update a decision that changed. A new decision goes in `plan.md`. |
+| `tasks.md` | Add a task for work done outside the plan only where nothing else in the directory names that work, as one line, with the next ID. Never delete a task. |
 | `quickstart.md` | Add validation scenarios for new behavior. Update setup steps if they changed. |
 | `data-model.md` | Update entities, fields, relationships, constraints to match actual schema. |
 
@@ -106,7 +106,7 @@ For **each** deviation identified in Phase 3, update the spec to match what was 
 - Cross-reference new FRs in the tasks that implement them.
 - Keep facts that are still true and delete text that only tells how they came to be, as BRS Codex's `spec-curation.md` (`~/.claude/skills/brs-review/references/spec-curation.md`) says: run results, dated notes, withdrawn scope, superseded wording. Rewrite in place; never add a correction beside the text it corrects.
 - Match the style and formatting of existing content in each artifact.
-- **Never weaken or delete a requirement that an open Convergence task traces to**, and never rewrite, renumber, or reorder a `## Phase N: Convergence` section that has an open task. Once every task in it is ticked and converge reports `converged`, its tasks join the one-line list and the heading may go. Deleting an unmet requirement makes the next converge run report `converged` against a spec that no longer asks for the missing work -- the gap disappears silently instead of being built.
+- **Never weaken or delete a requirement that an open Convergence task traces to**, and never edit a `## Phase N: Convergence` section -- its heading, its tasks, or their wording, open or ticked. It is `speckit-converge`'s append-only output, and converge numbers its next phase and tasks from it. Deleting an unmet requirement makes the next converge run report `converged` against a spec that no longer asks for the missing work -- the gap disappears silently instead of being built.
 
 ### Phase 5: Self-Verification
 
@@ -114,7 +114,7 @@ Before producing output, verify completeness:
 
 1. **Deviation coverage**: Confirm every deviation from Phase 3 has a corresponding spec update in Phase 4, except an unrequested feature (a Remaining Gap) and hardening no user or caller can observe (`plan.md` only). If any was missed, update now.
 
-2. **ID continuity**: Verify new FR and task IDs continue past every ID in the directory, including those in a `Not in use` line, with no duplicates.
+2. **ID continuity**: Verify new FR and task IDs continue past every ID in the directory, with no duplicates.
 
 3. **Cross-reference integrity**: Verify new tasks reference the FRs they implement and vice versa.
 

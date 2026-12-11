@@ -115,7 +115,7 @@ Checkbox integrity is handled a layer down, not here. When the BRS Codex `orches
 
 ## Step 4: Align the Spec
 
-Bring the spec artifacts back in line with what was actually built -- the implementation is the source of truth at this point.
+Bring the spec artifacts back in line with what was actually built -- the implementation is evidence of how it was built, not a replacement source of intent -- Spec Kit's Flow-Back model.
 
 **Order matters: alignment MUST come after convergence, never before.** Converge treats `spec.md` and `plan.md` as the source of intent and is append-only against them; align rewrites them to match the code. Aligning first would rewrite the spec to describe whatever was built -- including unrequested code -- and converge would then have nothing left to find. Step 3a establishes what the spec demanded; Step 4 records what was actually delivered.
 

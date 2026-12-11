@@ -51,7 +51,7 @@ The project was scaffolded by a Speckit version that installs slash commands. Th
 >
 > Re-run `/omni-spec-modify` once the upgrade is done.
 
-**The directory is curated, not appended to.** Read BRS Codex's `spec-curation.md` (`~/.claude/skills/brs-review/references/spec-curation.md`) before editing, and follow it: rewrite in place, delete what the change makes obsolete, and leave the directory smaller or say why it grew.
+**The directory is curated, not appended to.** Read BRS Codex's `spec-curation.md` (`~/.claude/skills/brs-review/references/spec-curation.md`) before editing, and follow it: rewrite in place, delete from `spec.md` what the change makes obsolete, keep `tasks.md` to the work the current spec and plan need, never delete a file `speckit-plan` generated, and leave the directory smaller or say why it grew.
 
 ## Step 2: Read the Current Spec
 
@@ -67,7 +67,7 @@ Read every file in the spec directory and understand the current state before ch
 | `tasks.md` | Task breakdown, completion status (`[ ]`/`[X]`), dependency graph |
 | `quickstart.md` | Setup steps, validation scenarios |
 
-Record the last FR ID (e.g. FR-011) and last task ID (e.g. T018) so new IDs continue sequentially. Include any `## Phase N: Convergence` section and the `Not in use` lines when computing the maximum -- those IDs are real, and new ones must continue past them rather than collide. Never touch a Convergence section that has an open task, and never renumber anything. Restate the requested change concretely. If it is ambiguous, resolve it before editing: run the `speckit-clarify` skill when the ambiguity is in the requirement itself, and put any other open choice to the user with the Guided decisions rule in the core standards. Where no one can answer, stop and report the open questions in that rule's shape rather than editing on a guess.
+Record the last FR ID (e.g. FR-011) and last task ID (e.g. T018) so new IDs continue sequentially. Include any `## Phase N: Convergence` section when computing the maximum -- its IDs are real, and new ones must continue past them rather than collide. Never edit a Convergence section, and never renumber anything. Restate the requested change concretely. If it is ambiguous, resolve it before editing: run the `speckit-clarify` skill when the ambiguity is in the requirement itself, and put any other open choice to the user with the Guided decisions rule in the core standards. Where no one can answer, stop and report the open questions in that rule's shape rather than editing on a guess.
 
 ## Step 3: Apply the Change Top-Down
 
@@ -90,9 +90,9 @@ If no conforming version exists, there is nothing to choose: stop, report the co
 
 For the requested change:
 
-1. **`spec.md` first** -- add, modify, or remove functional requirements (FR-NNN), user stories, acceptance scenarios, edge cases, and assumptions. New FRs get sequential IDs continuing from the last one. When removing scope, delete it; its IDs stay in the `Not in use` line so none is reused. Where the spec tags its FRs `[<class>; <source>]` (BRS `spec-creator` defines them), a new FR carries a tag too, with the change request as its source, and a clause added to an existing FR states its own class in that FR's tag (`[core, speculative clause; ...]`) so a needed requirement never carries a speculative or process rider unseen. A process rule -- file sizes, names, test mechanics, documentation rows -- never becomes an FR: tell the user where it belongs instead.
+1. **`spec.md` first** -- add, modify, or remove functional requirements (FR-NNN), user stories, acceptance scenarios, edge cases, and assumptions. New FRs get sequential IDs continuing from the last one. When removing scope, delete it. Write a new FR in Spec Kit's form, with no tag; a merged spec's existing tags stay as they are. A clause added to a needed FR that is `nice-to-have` or `speculative` (classes as BRS `spec-creator` defines them) is named to the user, so a needed requirement never carries a speculative or process rider unseen. A process rule -- file sizes, names, test mechanics, documentation rows -- never becomes an FR: tell the user where it belongs instead.
 2. **Cascade downward** -- update `plan.md` (technical decisions, project structure), `data-model.md` (entities, fields, relationships), and `contracts/` (schemas, status codes) so each stays consistent with the revised `spec.md`.
-3. **`tasks.md` last** -- add tasks for new work (sequential IDs, cross-referenced to the FRs they implement), rewrite tasks whose scope changed, and delete tasks that the change makes obsolete (their IDs go in the `Not in use` line). Do not reset completed work: a `[X]` task the change does not touch keeps its ID and tick, as one line. Cut each new or rescoped task as [the task-splitting reference](../omni-spec-create/references/task-splitting.md) describes.
+3. **`tasks.md` last** -- add tasks for new work (sequential IDs, cross-referenced to the FRs they implement), rewrite open tasks whose scope changed, and remove every task outside a Convergence section that the changed spec and plan no longer ask for, finished or not, as a fresh `speckit-tasks` run would leave it out. Removing code already built is an open task until it is done; then it goes too. Never add a task to record work. Do not reset completed work: a `[X]` task the change does not touch keeps its ID and tick, as one line. Cut each new or rescoped task as [the task-splitting reference](../omni-spec-create/references/task-splitting.md) describes.
 
 ## Step 4: Analyze and Remediate
 

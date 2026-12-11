@@ -95,7 +95,7 @@ For **each** deviation identified in Phase 3, update the spec to match what was 
 | `contracts/` | Update request/response schemas, status codes, handled event types, notes. Add new contract files if new APIs were introduced. |
 | `plan.md` | Update key technical decisions, project structure listing. Add new files. Remove files that were not created. |
 | `research.md` | Update a decision that changed. A new decision goes in `plan.md`. |
-| `tasks.md` | Add a task for work done outside the plan only where nothing else in the directory names that work, as one line, with the next ID. Never delete a task. |
+| `tasks.md` | Remove a task outside a Convergence section that the current spec and plan no longer ask for, finished or not. Never add a task for work already done: describe it in `plan.md`. |
 | `quickstart.md` | Add validation scenarios for new behavior. Update setup steps if they changed. |
 | `data-model.md` | Update entities, fields, relationships, constraints to match actual schema. |
 

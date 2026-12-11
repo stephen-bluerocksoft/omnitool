@@ -51,7 +51,7 @@ The project was scaffolded by a Speckit version that installs slash commands. Th
 >
 > Re-run `/omni-spec-modify` once the upgrade is done.
 
-**The directory is curated, not appended to.** Read BRS Codex's `spec-curation.md` (`~/.claude/skills/brs-review/references/spec-curation.md`) before editing, and follow it: rewrite in place, delete from `spec.md` what the change makes obsolete, never delete a finished task or a file `speckit-plan` generated, and leave the directory smaller or say why it grew.
+**The directory is curated, not appended to.** Read BRS Codex's `spec-curation.md` (`~/.claude/skills/brs-review/references/spec-curation.md`) before editing, and follow it: rewrite in place, delete from `spec.md` what the change makes obsolete, keep `tasks.md` to the work the current spec and plan need, never delete a file `speckit-plan` generated, and leave the directory smaller or say why it grew.
 
 ## Step 2: Read the Current Spec
 
@@ -92,7 +92,7 @@ For the requested change:
 
 1. **`spec.md` first** -- add, modify, or remove functional requirements (FR-NNN), user stories, acceptance scenarios, edge cases, and assumptions. New FRs get sequential IDs continuing from the last one. When removing scope, delete it. Write a new FR in Spec Kit's form, with no tag; a merged spec's existing tags stay as they are. A clause added to a needed FR that is `nice-to-have` or `speculative` (classes as BRS `spec-creator` defines them) is named to the user, so a needed requirement never carries a speculative or process rider unseen. A process rule -- file sizes, names, test mechanics, documentation rows -- never becomes an FR: tell the user where it belongs instead.
 2. **Cascade downward** -- update `plan.md` (technical decisions, project structure), `data-model.md` (entities, fields, relationships), and `contracts/` (schemas, status codes) so each stays consistent with the revised `spec.md`.
-3. **`tasks.md` last** -- add tasks for new work (sequential IDs, cross-referenced to the FRs they implement), rewrite open tasks whose scope changed, and delete an unstarted task the change makes obsolete, as re-running `speckit-tasks` would. Never delete a `[X]` task. Do not reset completed work: a `[X]` task the change does not touch keeps its ID and tick, as one line. Cut each new or rescoped task as [the task-splitting reference](../omni-spec-create/references/task-splitting.md) describes.
+3. **`tasks.md` last** -- add tasks for new work (sequential IDs, cross-referenced to the FRs they implement), rewrite open tasks whose scope changed, and remove every task outside a Convergence section that the changed spec and plan no longer ask for, finished or not, as a fresh `speckit-tasks` run would leave it out. Removing code already built is an open task until it is done; then it goes too. Never add a task to record work. Do not reset completed work: a `[X]` task the change does not touch keeps its ID and tick, as one line. Cut each new or rescoped task as [the task-splitting reference](../omni-spec-create/references/task-splitting.md) describes.
 
 ## Step 4: Analyze and Remediate
 

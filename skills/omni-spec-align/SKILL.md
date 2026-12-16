@@ -83,6 +83,8 @@ Compare spec claims against implementation reality. For each deviation, record t
 
 Do NOT flag trivial differences (variable naming, internal refactoring that preserves behavior). Focus on deviations that would mislead someone reading the spec.
 
+**When the branch removes code, find what still describes it.** Run `bash ~/.claude/skills/brs-review/scripts/removal-scan.sh <base>`. Each `ref` line in this feature's directory names something the branch removed, and is a Removed features deviation unless it is history that `~/.claude/skills/brs-review/references/removal-sweep.md` says to keep. Then read `plan.md`, `data-model.md`, `contracts/`, and `research.md` for the removed behavior itself -- a null or fallback for records nothing writes now, an error code, a field -- since text can describe it without naming it.
+
 **Open convergence gaps are NOT deviations.** If `tasks.md` contains a `## Phase N: Convergence` section with unchecked `[ ]` tasks, those are known, tracked gaps that `speckit-converge` recorded -- work the spec demanded and nobody has built yet. A requirement is only a "removed feature" when the team decided not to build it, never merely because the code does not implement it yet. Before classifying anything as a removed feature, check whether an open Convergence task traces to it (via its `source-ref`, e.g. `FR-003`, `US1/AC2`, `Constitution II`). If one does, exclude it from Phase 3 entirely and carry it into Remaining Gaps instead.
 
 ### Phase 4: Update Spec Artifacts

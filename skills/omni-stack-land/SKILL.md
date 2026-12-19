@@ -1,7 +1,6 @@
 ---
 name: omni-stack-land
-description: Land changes across a stack of branches, each built on the one below, with one atomic push. Builds the new heads in a throwaway clone -- applies each branch's changes, merges each branch up with --no-ff, uses prepared conflict resolutions, refuses a rewritten branch, and runs the project's gates on every head -- then shows exactly what would be pushed and pushes only that, only on approval. Use when one change or review round touches several stacked branches. Not for one branch (use omni-commit), for opening pull requests (use omni-pr-create), or for merging a stack into its base (use omni-stack-merge).
-disable-model-invocation: true
+description: Land changes across a stack of branches, each built on the one below, with one atomic push. Builds the new heads in a throwaway clone -- applies each branch's changes, merges each branch up with --no-ff, uses prepared conflict resolutions, refuses a rewritten branch, and runs the project's gates on every head -- then shows exactly what would be pushed and pushes only that, only on approval. Use when one change or review round touches several stacked branches -- phrases like "push these fixes to the stack", "update the stacked branches", "land this review round across the stack". Not for one branch (use omni-commit), for opening pull requests (use omni-pr-create), or for merging a stack into its base (use omni-stack-merge).
 ---
 
 # omni-stack-land

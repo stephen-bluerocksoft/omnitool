@@ -312,7 +312,7 @@ Then hand off:
 
 When no `DEFER` is pending, drop that clause from the hand-off.
 
-`/omni-commit` is `disable-model-invocation: true`, so only the user can invoke it. Do not attempt it, and do not hand-roll a commit in its place.
+The commit and push are the user's. Do not commit here, by hand or through `omni-commit`, unless the user asks you to in reply -- then `omni-commit` proposes the commits for their approval.
 
 Do NOT post anything to GitHub in this phase. Do NOT switch or clean branches -- the edits are uncommitted on the PR branch, and moving would carry them somewhere they do not belong.
 

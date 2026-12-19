@@ -29,6 +29,7 @@ This copies skills and agents into `~/.claude/` and injects the global rules int
 | `omni-commit` | Group changes into conventional commits, propose them for approval, and commit what is approved |
 | `omni-pr-create` | Create a pull request from the current branch using gh CLI, with a body checked for commit hashes, commit lists, and check numbers |
 | `omni-stack-land` | Land changes across a stack of branches: build every new head in a throwaway clone, run the gates on each, show exactly what would be pushed, and push it atomically on approval |
+| `omni-stack-merge` | Merge a finished stack of pull requests top down: fold each into the one below, merge the result into a landing branch, and open one pull request that describes everything going into the default branch, merged once its checks pass |
 | `omni-pr-address` | Evaluate review feedback on a pull request, implement what holds up, and report back |
 | `omni-release` | Review what ships since the last tag, check migrations, configuration and rollback safety, then tag and confirm the release after approval |
 | `omni-timetrack` | Generate a timetrack entry summarizing work for management, for a day or any range, from commits on every branch (pushed or not), pull requests, reviews, comments, issues, Claude Code sessions and Slack, and on request enter the hours into the timetracker under each repository's billing code after you approve the exact entries |
@@ -43,7 +44,7 @@ Global rules that apply across all projects. Each file in `rules/` is one rule. 
 
 | Rule | Purpose |
 | ---- | ------- |
-| `global-defaults` | Where scratch files go, how spec work is routed, and checking a subagent's work |
+| `global-defaults` | Where scratch files go, how spec work is routed, checking a subagent's work, and how stacked pull requests merge |
 
 ## Installation
 
